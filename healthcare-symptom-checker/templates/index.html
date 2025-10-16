@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Symptom Checker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Georgia&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #8b7fc7;
+            --primary-dark: #6d5fa8;
+            --accent-mint: #7ec4a8;
+            --accent-rose: #e89bb5;
+            --bg-light: #f5f3f9;
+            --bg-gradient: linear-gradient(135deg, #e8e3f5 0%, #f0edf7 100%);
+            --bg-card: #ffffff;
+            --bg-card-alt: #faf9fc;
+            --text-primary: #2d2d44;
+            --text-secondary: #5a5a78;
+            --border: #d8d3e8;
+            --severity-high: #e85d75;
+            --severity-medium: #f5a76b;
+            --severity-low: #7ec4a8;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 20px 30px;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            color: var(--text-primary);
+        }
+
+        .hospital-icon {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hospital-cross {
+            font-size: 1.3em;
+            color: var(--primary);
+            filter: drop-shadow(0 2px 8px rgba(139, 127, 199, 0.3));
+        }
+
+        .heartbeat-container {
+            position: absolute;
+            top: -8px;
+            right: -12px;
+            width: 24px;
+            height: 24px;
+        }
+
+        .heartbeat {
+            width: 100%;
+            height: 100%;
+            color: var(--severity-high);
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            10% { transform: scale(1.2); }
+            20% { transform: scale(1); }
+            30% { transform: scale(1.3); }
+            40% { transform: scale(1); }
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.05em;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 32px;
+            border: 2px solid var(--border);
+            box-shadow: 0 4px 20px rgba(139, 127, 199, 0.1);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .left-panel {
+            position: sticky;
+            top: 20px;
+        }
+
+        .right-panel {
+            min-height: 500px;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+        }
+
+        .card-icon {
+            color: var(--primary);
+        }
+
+        .disclaimer-banner {
+            background: linear-gradient(135deg, rgba(245, 167, 107, 0.15) 0%, rgba(245, 167, 107, 0.08) 100%);
+            border-left: 4px solid var(--severity-medium);
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            font-size: 0.9em;
+            color: var(--text-primary);
+            line-height: 1.6;
+            box-shadow: 0 2px 8px rgba(245, 167, 107, 0.15);
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            font-size: 1em;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .textarea-wrapper {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 18px;
+            background: var(--bg-card-alt);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 0.95em;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 160px;
+            transition: all 0.3s ease;
+            line-height: 1.6;
+            color: var(--text-primary);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 3px rgba(139, 127, 199, 0.15);
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .char-count {
+            text-align: right;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .quick-tags {
+            margin-bottom: 16px;
+        }
+
+        .quick-tags-title {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .tag-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            padding: 6px 14px;
+            background: var(--bg-card-alt);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+        }
+
+        .tag:hover {
+            border-color: var(--primary);
+            background: rgba(139, 127, 199, 0.1);
+            color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(139, 127, 199, 0.2);
+        }
+
+        .analyze-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 16px rgba(139, 127, 199, 0.3);
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 127, 199, 0.4);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .validation-text {
+            text-align: center;
+            font-size: 0.85em;
+            color: var(--severity-high);
+        }
+
+        .loading-section {
+            text-align: center;
+            padding: 80px 20px;
+            display: none;
+        }
+
+        .spinner-wrapper {
+            display: inline-block;
+            position: relative;
+            width: 80px;
+            height: 80px;
+            margin-bottom: 24px;
+        }
+
+        .spinner {
+            position: absolute;
+            border: 4px solid rgba(139, 127, 199, 0.2);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: var(--primary-dark);
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .loading-subtext {
+            color: var(--text-secondary);
+            font-size: 0.95em;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .your-symptoms-card {
+            background: var(--bg-card-alt);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            border: 2px solid var(--border);
+        }
+
+        .your-symptoms-title {
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .your-symptoms-text {
+            color: var(--text-primary);
+            line-height: 1.6;
+            font-size: 0.95em;
+        }
+
+        .severity-indicator {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            background: var(--bg-card-alt);
+            border-radius: 12px;
+            border: 2px solid var(--border);
+        }
+
+        .severity-description {
+            text-align: center;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: rgba(139, 127, 199, 0.05);
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .severity-item {
+            flex: 1;
+            text-align: center;
+            padding: 12px 8px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            cursor: default;
+            opacity: 0.4;
+            filter: grayscale(0.8);
+        }
+
+        .severity-item.active {
+            opacity: 1;
+            filter: grayscale(0);
+            transform: scale(1.08);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1.08); }
+            50% { transform: scale(1.12); }
+        }
+
+        .severity-high {
+            background: linear-gradient(135deg, rgba(232, 93, 117, 0.15) 0%, rgba(232, 93, 117, 0.08) 100%);
+            border: 2px solid var(--severity-high);
+        }
+
+        .severity-medium {
+            background: linear-gradient(135deg, rgba(245, 167, 107, 0.15) 0%, rgba(245, 167, 107, 0.08) 100%);
+            border: 2px solid var(--severity-medium);
+        }
+
+        .severity-low {
+            background: linear-gradient(135deg, rgba(126, 196, 168, 0.15) 0%, rgba(126, 196, 168, 0.08) 100%);
+            border: 2px solid var(--severity-low);
+        }
+
+        .severity-label {
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .severity-high .severity-label { color: var(--severity-high); }
+        .severity-medium .severity-label { color: var(--severity-medium); }
+        .severity-low .severity-label { color: var(--severity-low); }
+
+        .severity-icon {
+            font-size: 1.5em;
+            margin-bottom: 4px;
+        }
+
+        .analysis-card {
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(139, 127, 199, 0.08);
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 1.05em;
+            line-height: 1.9;
+            color: var(--text-primary);
+        }
+
+        .analysis-card h3 {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.2em;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+            margin-top: 20px;
+        }
+
+        .analysis-card h3:first-child {
+            margin-top: 0;
+        }
+
+        .analysis-card ul {
+            margin-left: 24px;
+            margin-top: 12px;
+        }
+
+        .analysis-card li {
+            margin-bottom: 10px;
+        }
+
+        .analysis-card strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .emergency-card {
+            background: linear-gradient(135deg, rgba(232, 93, 117, 0.15) 0%, rgba(232, 93, 117, 0.08) 100%);
+            border-left: 4px solid var(--severity-high);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(232, 93, 117, 0.15);
+        }
+
+        .emergency-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--severity-high);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .emergency-text {
+            color: var(--text-primary);
+            line-height: 1.6;
+            font-size: 0.95em;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 14px;
+            background: var(--bg-card-alt);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(139, 127, 199, 0.2);
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent-mint) 0%, #6aae94 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(126, 196, 168, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(126, 196, 168, 0.4);
+        }
+
+        .initial-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .initial-icon {
+            font-size: 4em;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .left-panel {
+                position: relative;
+                top: 0;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .severity-indicator {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.6em;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <span class="hospital-icon">
+                    <span class="hospital-cross">✚</span>
+                    <span class="heartbeat-container">
+                        <svg class="heartbeat" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                    </span>
+                </span>
+                AI Symptom Checker
+            </h1>
+            <p>Enter your symptoms for an AI-powered analysis.</p>
+        </div>
+
+        <!-- Left Panel - Input -->
+        <div class="left-panel">
+            <div class="card" id="inputCard">
+                <div class="card-title">
+                    <span class="card-icon">✚</span>
+                    Your Symptoms
+                </div>
+
+                <div class="disclaimer-banner">
+                    ⚠️ This tool provides educational information only. Not a substitute for professional medical advice. Seek emergency care if needed.
+                </div>
+
+                <label class="form-label" for="symptoms">Describe your symptoms</label>
+                <div class="textarea-wrapper">
+                    <textarea 
+                        id="symptoms" 
+                        placeholder="Enter your symptoms here, e.g., headache, fever, cough..."
+                        maxlength="1000"
+                    ></textarea>
+                </div>
+                <div class="char-count" id="charCount">0 / 1000</div>
+
+                <div class="quick-tags">
+                    <div class="quick-tags-title">Add symptoms, separated by commas.</div>
+                    <div class="tag-group">
+                        <div class="tag" onclick="addTag('cough')">+ cough</div>
+                        <div class="tag" onclick="addTag('fever')">+ fever</div>
+                        <div class="tag" onclick="addTag('headache')">+ headache</div>
+                    </div>
+                </div>
+
+                <button class="analyze-btn" onclick="analyzeSymptoms()" id="analyzeBtn">
+                    Analyze Symptoms
+                </button>
+                <div class="validation-text" id="validationText"></div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Results -->
+        <div class="right-panel">
+            <div class="card">
+                <!-- Loading State -->
+                <div class="loading-section" id="loadingSection">
+                    <div class="spinner-wrapper">
+                        <div class="spinner"></div>
+                    </div>
+                    <div class="loading-text">Analyzing your symptoms...</div>
+                    <div class="loading-subtext">This may take a few moments</div>
+                </div>
+
+                <!-- Results State -->
+                <div class="results-section" id="resultsSection">
+                    <div class="card-title">
+                        <span class="card-icon">📋</span>
+                        Analysis Results
+                    </div>
+
+                    <div style="margin-bottom: 16px;">
+                        <div style="font-size: 0.9em; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px; text-align: center;">
+                            📊 YOUR RISK LEVEL ASSESSMENT
+                        </div>
+                        <div class="severity-indicator" id="severityIndicator">
+                            <div class="severity-item severity-low" id="severityLow">
+                                <div class="severity-icon">✓</div>
+                                <div class="severity-label">Low Risk</div>
+                                <div style="font-size: 0.7em; margin-top: 4px; opacity: 0.8;">Mild symptoms</div>
+                            </div>
+                            <div class="severity-item severity-medium" id="severityMedium">
+                                <div class="severity-icon">⚠</div>
+                                <div class="severity-label">Medium Risk</div>
+                                <div style="font-size: 0.7em; margin-top: 4px; opacity: 0.8;">Needs attention</div>
+                            </div>
+                            <div class="severity-item severity-high" id="severityHigh">
+                                <div class="severity-icon">🚨</div>
+                                <div class="severity-label">High Risk</div>
+                                <div style="font-size: 0.7em; margin-top: 4px; opacity: 0.8;">Urgent care</div>
+                            </div>
+                        </div>
+                        <div style="text-align: center; margin-top: 12px; font-size: 0.85em; color: var(--text-secondary);">
+                            ⬆️ The highlighted box shows your current risk level
+                        </div>
+                    </div>
+
+                    <div class="your-symptoms-card">
+                        <div class="your-symptoms-title">Your Symptoms</div>
+                        <div class="your-symptoms-text" id="symptomsSummary"></div>
+                    </div>
+
+                    <div class="analysis-card" id="analysisContent"></div>
+
+                    <div class="emergency-card">
+                        <div class="emergency-title">
+                            <span>🚨</span>
+                            Critical Reminder
+                        </div>
+                        <div class="emergency-text">
+                            This analysis is for educational purposes only. Always consult with a qualified healthcare professional for medical advice, diagnosis, or treatment.
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn-secondary" onclick="resetForm()">
+                            ← New Analysis
+                        </button>
+                        <button class="btn-primary" onclick="printResults()">
+                            Print Results
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Initial State -->
+                <div id="initialState">
+                    <div class="card-title">
+                        <span class="card-icon">📊</span>
+                        Analysis Results
+                    </div>
+                    <div class="initial-state">
+                        <div class="initial-icon">📋</div>
+                        <p>Enter your symptoms and click "Analyze Symptoms" to see results here.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const symptomsTextarea = document.getElementById('symptoms');
+        const charCount = document.getElementById('charCount');
+        const validationText = document.getElementById('validationText');
+
+        symptomsTextarea.addEventListener('input', function() {
+            const count = this.value.length;
+            charCount.textContent = `${count} / 1000`;
+            validationText.textContent = '';
+        });
+
+        function addTag(tag) {
+            const current = symptomsTextarea.value.trim();
+            if (current && !current.endsWith(',')) {
+                symptomsTextarea.value = current + ', ' + tag;
+            } else {
+                symptomsTextarea.value = current + tag;
+            }
+            symptomsTextarea.dispatchEvent(new Event('input'));
+            symptomsTextarea.focus();
+        }
+
+        function detectSeverity(analysisText, symptomsText) {
+            const textLower = analysisText.toLowerCase();
+            const symptomsLower = symptomsText.toLowerCase();
+            
+            // High risk indicators - only if MULTIPLE severe indicators
+            const criticalKeywords = ['emergency', 'immediately', 'call 911', 'life-threatening', 'stroke', 'heart attack', 'cannot breathe'];
+            const highKeywords = ['severe', 'acute', 'urgent', 'critical', 'chest pain', 'difficulty breathing', 'bleeding heavily'];
+            
+            // Medium risk indicators
+            const mediumKeywords = ['moderate', 'persistent', 'worsening', 'chronic', 'concerning', 'seek medical attention', 'doctor', 'should see'];
+            
+            // Low risk indicators
+            const lowKeywords = ['mild', 'common', 'self-limiting', 'rest', 'hydration', 'over-the-counter', 'home remedies'];
+            
+            let criticalCount = 0;
+            let highCount = 0;
+            let mediumCount = 0;
+            let lowCount = 0;
+            
+            // Count critical keywords
+            for (let keyword of criticalKeywords) {
+                if (textLower.includes(keyword) || symptomsLower.includes(keyword)) {
+                    criticalCount++;
+                }
+            }
+            
+            // If multiple critical indicators, definitely high risk
+            if (criticalCount >= 2) return 'high';
+            
+            // Count other severity levels
+            for (let keyword of highKeywords) {
+                if (textLower.includes(keyword) || symptomsLower.includes(keyword)) {
+                    highCount++;
+                }
+            }
+            
+            for (let keyword of mediumKeywords) {
+                if (textLower.includes(keyword)) {
+                    mediumCount++;
+                }
+            }
+            
+            for (let keyword of lowKeywords) {
+                if (textLower.includes(keyword)) {
+                    lowCount++;
+                }
+            }
+            
+            // Decision logic - more nuanced
+            if (criticalCount >= 1 && highCount >= 2) return 'high';
+            if (highCount >= 3) return 'high';
+            if (highCount >= 1 && mediumCount >= 2) return 'medium';
+            if (mediumCount >= 2) return 'medium';
+            if (lowCount >= 2) return 'low';
+            if (mediumCount >= 1) return 'medium';
+            
+            // Default to low if no strong indicators
+            return 'low';
+        }
+
+        function updateSeverityIndicator(severity) {
+            document.getElementById('severityLow').classList.remove('active');
+            document.getElementById('severityMedium').classList.remove('active');
+            document.getElementById('severityHigh').classList.remove('active');
+            
+            if (severity === 'high') {
+                document.getElementById('severityHigh').classList.add('active');
+            } else if (severity === 'medium') {
+                document.getElementById('severityMedium').classList.add('active');
+            } else {
+                document.getElementById('severityLow').classList.add('active');
+            }
+        }
+
+        async function analyzeSymptoms() {
+            const symptoms = symptomsTextarea.value.trim();
+            
+            if (!symptoms) {
+                validationText.textContent = 'Please enter at least 5 characters describing your symptoms.';
+                symptomsTextarea.focus();
+                return;
+            }
+
+            if (symptoms.length < 5) {
+                validationText.textContent = 'Please enter at least 5 characters describing your symptoms.';
+                return;
+            }
+
+            document.getElementById('initialState').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('loadingSection').style.display = 'block';
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ symptoms: symptoms })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('symptomsSummary').textContent = symptoms;
+                    
+                    // Detect severity from both analysis and symptoms
+                    const severity = detectSeverity(data.analysis, symptoms);
+                    updateSeverityIndicator(severity);
+                    
+                    const analysisHTML = formatAnalysis(data.analysis);
+                    document.getElementById('analysisContent').innerHTML = analysisHTML;
+                    
+                    document.getElementById('loadingSection').style.display = 'none';
+                    document.getElementById('resultsSection').style.display = 'block';
+                } else {
+                    throw new Error(data.error || 'Failed to analyze symptoms');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message + '\n\nPlease try again.');
+                document.getElementById('loadingSection').style.display = 'none';
+                document.getElementById('initialState').style.display = 'block';
+            }
+        }
+
+        function formatAnalysis(text) {
+            let formatted = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>');
+            
+            formatted = '<p>' + formatted + '</p>';
+            
+            formatted = formatted.replace(/(\d+\.)\s/g, '<br><strong>$1</strong> ');
+            
+            return formatted;
+        }
+
+        function resetForm() {
+            symptomsTextarea.value = '';
+            charCount.textContent = '0 / 1000';
+            validationText.textContent = '';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('initialState').style.display = 'block';
+            symptomsTextarea.focus();
+        }
+
+        function printResults() {
+            window.print();
+        }
+
+        symptomsTextarea.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                analyzeSymptoms();
+            }
+        });
+
+        window.addEventListener('load', function() {
+            symptomsTextarea.focus();
+        });
+    </script>
+</body>
+</html>
